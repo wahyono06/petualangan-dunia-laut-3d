@@ -1,0 +1,1880 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Petualangan Dunia Laut - MPI PAUD 3D</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- Tone.js untuk efek suara & musik latar tanpa aset eksternal -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Font ramah anak -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            font-family: 'Fredoka', sans-serif;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: linear-gradient(180deg, #00B4DB 0%, #0083B0 50%, #003973 100%);
+        }
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        /* Tombol gaya kartun 3D kenyal */
+        .btn-kid {
+            transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s;
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.25), 0 10px 15px rgba(0, 0, 0, 0.2);
+            border: 3px solid rgba(255, 255, 255, 0.7);
+        }
+        .btn-kid:active {
+            transform: translateY(4px) scale(0.97);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25), 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        /* Animasi mengambang */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+        /* Animasi gelembung menyelam */
+        @keyframes diveTransition {
+            0% { opacity: 0; transform: scale(0.8); }
+            50% { opacity: 1; transform: scale(1.1); }
+            100% { opacity: 0; transform: scale(1.5); }
+        }
+        .dive-effect {
+            animation: diveTransition 1.4s ease-out forwards;
+        }
+        /* Scrollbar halus untuk daftar hewan */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(255,255,255,0.2); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.6); border-radius: 10px; }
+    </style>
+</head>
+<body class="text-white">
+
+    <!-- Kanvas Dunia 3D -->
+    <div id="canvas-container"></div>
+
+    <!-- Efek Transisi Menyelam -->
+    <div id="dive-overlay" class="fixed inset-0 z-50 pointer-events-none hidden flex items-center justify-center bg-cyan-400/80 backdrop-blur-md">
+        <div class="text-center">
+            <div class="text-7xl mb-4 animate-bounce">🤿🫧🐠</div>
+            <h2 class="text-4xl md:text-6xl font-bold text-white drop-shadow-lg">Byuur! Ayo Menyelam!</h2>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 11. HALAMAN MENU UTAMA                     -->
+    <!-- ========================================== -->
+    <div id="main-menu" class="fixed inset-0 z-40 flex flex-col items-center justify-between p-4 md:p-8 bg-gradient-to-b from-sky-400/60 via-cyan-600/50 to-blue-900/70 backdrop-blur-[2px]">
+        <!-- Header Menu -->
+        <div class="w-full flex justify-between items-center max-w-6xl">
+            <div class="flex items-center gap-2 bg-white/25 backdrop-blur-md px-4 py-2 rounded-full border-2 border-white/50">
+                <span class="text-2xl">⭐</span>
+                <span id="menu-stars" class="text-xl font-bold text-yellow-300">0</span>
+                <span class="text-sm font-semibold hidden sm:inline">Bintang Penjelajah</span>
+            </div>
+            <button onclick="toggleAudioSettings()" class="btn-kid bg-amber-400 hover:bg-amber-300 text-amber-950 font-bold px-4 py-2 rounded-full flex items-center gap-2 text-base md:text-lg">
+                <span id="sound-icon-menu">🔊</span> <span class="hidden sm:inline">Suara</span>
+            </button>
+        </div>
+
+        <!-- Judul Utama & Maskot Bubu -->
+        <div class="text-center my-auto max-w-3xl px-2">
+            <div class="inline-block bg-yellow-400 text-blue-950 font-bold px-4 py-1 rounded-full text-sm md:text-base mb-3 shadow-md animate-bounce">
+                🌊 MEDIA PEMBELAJARAN INTERAKTIF PAUD & TK 🌊
+            </div>
+            <h1 class="text-4xl sm:text-6xl md:text-7xl font-bold text-white drop-shadow-[0_6px_0_rgba(3,105,161,0.9)] tracking-wide leading-tight animate-float">
+                PETUALANGAN<br><span class="text-yellow-300">DUNIA LAUT</span>
+            </h1>
+            <p class="mt-3 text-lg sm:text-2xl font-semibold text-cyan-100 drop-shadow">
+                "Belajar dan Bermain Bersama Sahabat Laut"
+            </p>
+
+            <!-- Tombol Aksi Utama -->
+            <div class="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl mx-auto">
+                <button onclick="startAdventure('explore')" class="btn-kid col-span-1 sm:col-span-3 bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-white text-2xl md:text-3xl font-bold py-4 px-8 rounded-3xl flex items-center justify-center gap-3">
+                    <span>🚀</span> MULAI PETUALANGAN
+                </button>
+                <button onclick="startAdventure('encyclopedia')" class="btn-kid bg-gradient-to-b from-sky-400 to-blue-600 text-white text-lg md:text-xl font-bold py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2">
+                    <span>🐠</span> BELAJAR HEWAN
+                </button>
+                <button onclick="openGameSelector()" class="btn-kid bg-gradient-to-b from-orange-400 to-pink-500 text-white text-lg md:text-xl font-bold py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2">
+                    <span>🎮</span> BERMAIN SERU
+                </button>
+                <button onclick="openBadgeModal()" class="btn-kid bg-gradient-to-b from-purple-400 to-indigo-600 text-white text-lg md:text-xl font-bold py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2">
+                    <span>🏆</span> LENCANAKU
+                </button>
+            </div>
+        </div>
+
+        <!-- Footer Info -->
+        <div class="text-center text-xs sm:text-sm text-cyan-100/90 bg-blue-950/40 px-4 py-1.5 rounded-full">
+            Sentuh atau klik hewan laut untuk berkenalan dengan sahabat Bubu! 🐠🐙🐢
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- HUD DALAM GAME (ATAS, BUBU, KONTROL)       -->
+    <!-- ========================================== -->
+    <div id="game-hud" class="fixed inset-0 z-20 pointer-events-none hidden flex flex-col justify-between p-3 md:p-5">
+        
+        <!-- Baris Atas: Navigasi, Bintang, Mode -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
+            <div class="flex items-center gap-2">
+                <button onclick="returnToMenu()" class="btn-kid bg-rose-500 hover:bg-rose-400 text-white font-bold px-3.5 py-2 rounded-2xl text-sm md:text-base flex items-center gap-1">
+                    🏠 <span class="hidden sm:inline">Menu</span>
+                </button>
+                <button onclick="openGameSelector()" class="btn-kid bg-orange-400 hover:bg-orange-300 text-orange-950 font-bold px-3.5 py-2 rounded-2xl text-sm md:text-base flex items-center gap-1">
+                    🎮 <span>Pilih Permainan</span>
+                </button>
+                <button onclick="openAnimalList()" class="btn-kid bg-sky-400 hover:bg-sky-300 text-sky-950 font-bold px-3.5 py-2 rounded-2xl text-sm md:text-base flex items-center gap-1">
+                    📖 <span class="hidden md:inline">Daftar Hewan</span>
+                </button>
+            </div>
+
+            <!-- Skor Bintang & Suara -->
+            <div class="flex items-center gap-2">
+                <div onclick="openBadgeModal()" class="cursor-pointer bg-blue-950/70 backdrop-blur-md border-2 border-yellow-400 px-3.5 py-1.5 rounded-full flex items-center gap-2 shadow-lg">
+                    <span class="text-xl md:text-2xl">⭐</span>
+                    <span id="hud-stars" class="text-lg md:text-xl font-bold text-yellow-300">0</span>
+                </div>
+                <button onclick="toggleAudioSettings()" class="btn-kid bg-amber-400 text-amber-950 font-bold p-2.5 rounded-full text-lg">
+                    <span id="sound-icon-hud">🔊</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Area Tengah: Instruksi Permainan Aktif & Kotak Dialog Bubu -->
+        <div class="flex flex-col items-center gap-2 my-auto pointer-events-none">
+            <!-- Panel Misi / Permainan Aktif -->
+            <div id="mission-panel" class="hidden pointer-events-auto bg-white/95 text-slate-800 border-4 border-yellow-400 rounded-3xl p-4 max-w-lg w-full shadow-2xl text-center">
+                <div class="flex justify-between items-center mb-1">
+                    <span id="mission-badge" class="bg-blue-500 text-white text-xs font-bold px-3 py-1 rounded-full uppercase">Misi Bermain</span>
+                    <button onclick="stopCurrentGame()" class="text-rose-500 font-bold text-sm hover:underline">✖ Selesai</button>
+                </div>
+                <h3 id="mission-title" class="text-xl md:text-2xl font-bold text-blue-900 my-1">Ayo Bermain!</h3>
+                <p id="mission-desc" class="text-base md:text-lg text-slate-700 font-medium">Ikuti petunjuk Bubu ya!</p>
+                
+                <!-- Area Interaksi Dinamis (Tombol Angka / Makanan / Ukuran) -->
+                <div id="mission-controls" class="mt-3 flex flex-wrap justify-center gap-2"></div>
+            </div>
+        </div>
+
+        <!-- Baris Bawah: Dialog Bubu & Kontrol Gerak -->
+        <div class="flex flex-col md:flex-row items-end justify-between gap-3 w-full">
+            
+            <!-- Kotak Dialog Pemandu Bubu -->
+            <div class="pointer-events-auto bg-gradient-to-r from-orange-500/95 to-amber-500/95 backdrop-blur-md border-4 border-white rounded-3xl p-3 md:p-4 max-w-md w-full shadow-xl flex items-center gap-3">
+                <div onclick="bubuGreet()" class="cursor-pointer flex-shrink-0 w-14 h-14 md:w-16 md:h-16 bg-white rounded-full flex items-center justify-center text-3xl md:text-4xl shadow-inner border-2 border-orange-300 animate-bounce" title="Klik Bubu!">
+                    🐠
+                </div>
+                <div class="flex-1">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-yellow-200 text-sm md:text-base">BUBU (Pemandu Laut)</span>
+                        <button onclick="repeatSpeech()" class="bg-white/25 hover:bg-white/40 text-white text-xs px-2 py-0.5 rounded-full">🔊 Ulangi</button>
+                    </div>
+                    <p id="bubu-dialog" class="text-white font-semibold text-sm md:text-base leading-snug mt-0.5">
+                        Halo teman-teman! Namaku Bubu! Yuk jelajahi dunia bawah laut!
+                    </p>
+                </div>
+            </div>
+
+            <!-- Kontrol Navigasi Ramah Anak (Atas, Bawah, Kiri, Kanan, Maju, Berhenti, Reset) -->
+            <div class="pointer-events-auto flex items-center gap-2 bg-blue-950/60 backdrop-blur-md p-2.5 rounded-3xl border-2 border-cyan-300/50 self-center md:self-end">
+                <!-- Tombol Arah Kiri/Kanan/Atas/Bawah -->
+                <div class="grid grid-cols-3 gap-1.5">
+                    <div></div>
+                    <button onmousedown="setMove('up', true)" onmouseup="setMove('up', false)" ontouchstart="setMove('up', true)" ontouchend="setMove('up', false)" class="btn-kid bg-cyan-400 text-blue-950 font-bold w-11 h-11 md:w-12 md:h-12 rounded-2xl text-xl flex items-center justify-center" title="Atas">⬆️</button>
+                    <div></div>
+                    <button onmousedown="setMove('left', true)" onmouseup="setMove('left', false)" ontouchstart="setMove('left', true)" ontouchend="setMove('left', false)" class="btn-kid bg-cyan-400 text-blue-950 font-bold w-11 h-11 md:w-12 md:h-12 rounded-2xl text-xl flex items-center justify-center" title="Kiri">⬅️</button>
+                    <button onclick="stopBubu()" class="btn-kid bg-rose-400 text-white font-bold w-11 h-11 md:w-12 md:h-12 rounded-2xl text-xs flex items-center justify-center" title="Berhenti">⏹️</button>
+                    <button onmousedown="setMove('right', true)" onmouseup="setMove('right', false)" ontouchstart="setMove('right', true)" ontouchend="setMove('right', false)" class="btn-kid bg-cyan-400 text-blue-950 font-bold w-11 h-11 md:w-12 md:h-12 rounded-2xl text-xl flex items-center justify-center" title="Kanan">➡️</button>
+                    <div></div>
+                    <button onmousedown="setMove('down', true)" onmouseup="setMove('down', false)" ontouchstart="setMove('down', true)" ontouchend="setMove('down', false)" class="btn-kid bg-cyan-400 text-blue-950 font-bold w-11 h-11 md:w-12 md:h-12 rounded-2xl text-xl flex items-center justify-center" title="Bawah">⬇️</button>
+                    <div></div>
+                </div>
+
+                <!-- Tombol Maju & Posisi Awal -->
+                <div class="flex flex-col gap-1.5 ml-1">
+                    <button onmousedown="setMove('forward', true)" onmouseup="setMove('forward', false)" ontouchstart="setMove('forward', true)" ontouchend="setMove('forward', false)" class="btn-kid bg-emerald-400 text-emerald-950 font-bold px-3 h-11 md:h-12 rounded-2xl text-sm flex items-center justify-center gap-1">
+                        🏊 Maju
+                    </button>
+                    <button onclick="resetBubuPosition()" class="btn-kid bg-amber-300 text-amber-950 font-bold px-3 h-11 md:h-12 rounded-2xl text-xs flex items-center justify-center gap-1">
+                        🔄 Awal
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL KARTU INFORMASI HEWAN LAUT           -->
+    <!-- ========================================== -->
+    <div id="animal-info-modal" class="fixed inset-0 z-30 pointer-events-none hidden flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
+        <div class="pointer-events-auto bg-gradient-to-b from-cyan-50 to-blue-100 text-slate-800 border-4 border-cyan-400 rounded-3xl p-5 md:p-6 max-w-md w-full shadow-2xl transform transition-all">
+            <div class="flex justify-between items-start">
+                <span id="info-category" class="bg-cyan-500 text-white text-xs font-bold px-3 py-1 rounded-full">Sahabat Laut</span>
+                <button onclick="closeAnimalInfo()" class="btn-kid bg-rose-500 text-white w-9 h-9 rounded-full font-bold text-lg flex items-center justify-center">✖</button>
+            </div>
+            <div class="text-center my-3">
+                <div id="info-emoji" class="text-7xl mb-2 animate-bounce">🐋</div>
+                <h2 id="info-name" class="text-3xl font-bold text-blue-900">Ikan Paus</h2>
+                <div class="flex justify-center gap-2 mt-1 text-sm font-semibold text-blue-700">
+                    <span id="info-color-tag" class="bg-blue-200 px-3 py-0.5 rounded-full">Warna: Biru</span>
+                    <span id="info-size-tag" class="bg-amber-200 text-amber-900 px-3 py-0.5 rounded-full">Ukuran: Besar</span>
+                </div>
+            </div>
+            <p id="info-desc" class="text-center text-lg text-slate-700 font-medium bg-white p-3.5 rounded-2xl border-2 border-cyan-200">
+                Ini ikan paus. Paus adalah hewan laut yang sangat besar.
+            </p>
+            <div class="mt-4 flex gap-2">
+                <button onclick="speakCurrentAnimal()" class="btn-kid flex-1 bg-amber-400 text-amber-950 font-bold py-3 rounded-2xl text-base flex items-center justify-center gap-2">
+                    🔊 Dengarkan Suara
+                </button>
+                <button onclick="swimToCurrentAnimal()" class="btn-kid flex-1 bg-emerald-500 text-white font-bold py-3 rounded-2xl text-base flex items-center justify-center gap-2">
+                    🐠 Dekati Hewan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL PILIHAN PERMAINAN EDUKATIF           -->
+    <!-- ========================================== -->
+    <div id="game-selector-modal" class="fixed inset-0 z-40 hidden flex items-center justify-center p-4 bg-blue-950/70 backdrop-blur-sm">
+        <div class="bg-white text-slate-800 border-4 border-yellow-400 rounded-3xl p-5 md:p-6 max-w-2xl w-full shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl md:text-3xl font-bold text-blue-900">🎮 Pilih Permainan Seru!</h2>
+                <button onclick="closeGameSelector()" class="btn-kid bg-rose-500 text-white w-10 h-10 rounded-full font-bold text-lg">✖</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button onclick="startMiniGame('feed')" class="btn-kid bg-gradient-to-r from-orange-400 to-amber-400 text-white p-4 rounded-2xl text-left flex items-center gap-3">
+                    <span class="text-4xl">🍤</span>
+                    <div>
+                        <div class="font-bold text-lg">1. Memberi Makan Ikan</div>
+                        <div class="text-xs text-orange-950 font-semibold">Seret makanan ke ikan lapar!</div>
+                    </div>
+                </button>
+                <button onclick="startMiniGame('count')" class="btn-kid bg-gradient-to-r from-emerald-400 to-teal-500 text-white p-4 rounded-2xl text-left flex items-center gap-3">
+                    <span class="text-4xl">🔢</span>
+                    <div>
+                        <div class="font-bold text-lg">2. Menghitung Ikan (1-10)</div>
+                        <div class="text-xs text-emerald-950 font-semibold">Hitung teman ikan yang berenang!</div>
+                    </div>
+                </button>
+                <button onclick="startMiniGame('color')" class="btn-kid bg-gradient-to-r from-pink-500 to-rose-500 text-white p-4 rounded-2xl text-left flex items-center gap-3">
+                    <span class="text-4xl">🎨</span>
+                    <div>
+                        <div class="font-bold text-lg">3. Mengenal Warna Laut</div>
+                        <div class="text-xs text-pink-100 font-semibold">Sentuh ikan sesuai warnanya!</div>
+                    </div>
+                </button>
+                <button onclick="startMiniGame('find')" class="btn-kid bg-gradient-to-r from-sky-400 to-blue-600 text-white p-4 rounded-2xl text-left flex items-center gap-3">
+                    <span class="text-4xl">🔍</span>
+                    <div>
+                        <div class="font-bold text-lg">4. Mencari Sahabat Laut</div>
+                        <div class="text-xs text-blue-100 font-semibold">Bantu Bubu menemukan hewan!</div>
+                    </div>
+                </button>
+                <button onclick="startMiniGame('size')" class="btn-kid sm:col-span-2 bg-gradient-to-r from-purple-500 to-indigo-600 text-white p-4 rounded-2xl text-left flex items-center gap-3">
+                    <span class="text-4xl">📏</span>
+                    <div>
+                        <div class="font-bold text-lg">5. Mengenal Bentuk & Ukuran</div>
+                        <div class="text-xs text-purple-100 font-semibold">Besar, kecil, bentuk bintang & lingkaran!</div>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL DAFTAR 12 HEWAN LAUT                 -->
+    <!-- ========================================== -->
+    <div id="animal-list-modal" class="fixed inset-0 z-40 hidden flex items-center justify-center p-4 bg-blue-950/70 backdrop-blur-sm">
+        <div class="bg-white text-slate-800 border-4 border-cyan-400 rounded-3xl p-5 max-w-3xl w-full shadow-2xl max-h-[88vh] flex flex-col">
+            <div class="flex justify-between items-center mb-3">
+                <h2 class="text-2xl font-bold text-blue-900">🐠 12 Sahabat Dunia Laut</h2>
+                <button onclick="closeAnimalList()" class="btn-kid bg-rose-500 text-white w-10 h-10 rounded-full font-bold">✖</button>
+            </div>
+            <div id="animal-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 overflow-y-auto p-1">
+                <!-- Diisi otomatis via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL LENCANA & HADIAH                     -->
+    <!-- ========================================== -->
+    <div id="badge-modal" class="fixed inset-0 z-40 hidden flex items-center justify-center p-4 bg-blue-950/70 backdrop-blur-sm">
+        <div class="bg-gradient-to-b from-yellow-50 to-amber-100 text-slate-800 border-4 border-yellow-400 rounded-3xl p-6 max-w-md w-full shadow-2xl text-center">
+            <div class="text-6xl mb-2">🏆</div>
+            <h2 class="text-2xl md:text-3xl font-bold text-amber-900">Lencana Penjelajah Laut</h2>
+            <p id="badge-rank" class="text-lg font-bold text-orange-600 mt-1">Penjelajah Laut Pemula</p>
+            <div class="my-4 bg-white rounded-2xl p-4 border-2 border-amber-300">
+                <div class="text-4xl font-bold text-amber-500">⭐ <span id="badge-stars">0</span> Bintang</div>
+                <p class="text-sm text-slate-600 mt-1">Kumpulkan bintang dengan bermain dan belajar bersama Bubu!</p>
+            </div>
+            <div class="grid grid-cols-3 gap-2 mb-4 text-xs font-bold">
+                <div id="medal-1" class="p-2 rounded-xl bg-slate-200 opacity-50">🥉<br>Sahabat Ikan<br>(3 ⭐)</div>
+                <div id="medal-2" class="p-2 rounded-xl bg-slate-200 opacity-50">🥈<br>Penyelam Hebat<br>(8 ⭐)</div>
+                <div id="medal-3" class="p-2 rounded-xl bg-slate-200 opacity-50">🥇<br>Kapten Laut<br>(15 ⭐)</div>
+            </div>
+            <button onclick="closeBadgeModal()" class="btn-kid w-full bg-emerald-500 text-white font-bold py-3 rounded-2xl text-lg">
+                Lanjut Petualangan! 🚀
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL PENGATURAN SUARA                     -->
+    <!-- ========================================== -->
+    <div id="audio-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-blue-950/70 backdrop-blur-sm">
+        <div class="bg-white text-slate-800 border-4 border-amber-400 rounded-3xl p-6 max-w-sm w-full shadow-2xl text-center">
+            <h2 class="text-2xl font-bold text-blue-900 mb-4">🔊 Pengaturan Suara</h2>
+            <div class="space-y-4 text-left">
+                <div class="flex items-center justify-between bg-blue-50 p-3 rounded-2xl">
+                    <span class="font-bold text-blue-900">Suara & Narasi Bubu</span>
+                    <button id="btn-toggle-mute" onclick="toggleMute()" class="btn-kid bg-emerald-500 text-white font-bold px-4 py-1.5 rounded-xl">
+                        AKTIF
+                    </button>
+                </div>
+                <div class="bg-blue-50 p-3 rounded-2xl">
+                    <label class="font-bold text-blue-900 block mb-1">Volume Efek & Musik</label>
+                    <input type="range" id="volume-slider" min="0" max="100" value="80" oninput="updateVolume(this.value)" class="w-full accent-amber-500 h-3 rounded-lg cursor-pointer">
+                </div>
+            </div>
+            <button onclick="toggleAudioSettings()" class="btn-kid mt-5 w-full bg-blue-600 text-white font-bold py-3 rounded-2xl">
+                Simpan & Tutup
+            </button>
+        </div>
+    </div>
+
+    <!-- OVERLAY ANIMASI BINTANG KEBERHASILAN -->
+    <div id="celebration-overlay" class="fixed inset-0 z-50 pointer-events-none hidden flex items-center justify-center">
+        <div class="bg-yellow-400/95 border-4 border-white text-blue-950 px-8 py-6 rounded-3xl shadow-2xl text-center transform scale-110 animate-bounce">
+            <div class="text-6xl mb-2">🌟🎉⭐</div>
+            <h2 id="celebration-text" class="text-4xl font-bold">HEBAT!</h2>
+            <p id="celebration-sub" class="text-lg font-bold mt-1">+1 Bintang Penjelajah!</p>
+        </div>
+    </div>
+
+    <!-- MAKANAN IKAN YANG BISA DISERET (UNTUK GAME MEMBERI MAKAN) -->
+    <div id="draggable-food" class="fixed z-30 hidden cursor-grab active:cursor-grabbing text-5xl md:text-6xl drop-shadow-lg select-none" style="touch-action: none;">
+        🍤
+    </div>
+
+    <script>
+        // ============================================================================
+        // DATA 12 HEWAN LAUT EDUKATIF PAUD
+        // ============================================================================
+        const SEA_ANIMALS_DATA = [
+            { id: 'clownfish', name: 'Ikan Badut', emoji: '🐠', colorName: 'Oranye', colorHex: 0xff6b2b, size: 'Kecil', shape: 'Lonjong', desc: 'Ini ikan badut. Ikan badut berwarna oranye dan putih, tinggal di anemon laut.' },
+            { id: 'shark', name: 'Ikan Hiu', emoji: '🦈', colorName: 'Biru', colorHex: 0x3b82f6, size: 'Besar', shape: 'Panjang', desc: 'Ini ikan hiu. Ikan hiu perenang yang sangat cepat di lautan.' },
+            { id: 'whale', name: 'Ikan Paus', emoji: '🐋', colorName: 'Biru', colorHex: 0x1d4ed8, size: 'Sangat Besar', shape: 'Besar', desc: 'Ini ikan paus. Paus adalah hewan laut yang sangat besar dan ramah.' },
+            { id: 'dolphin', name: 'Lumba-lumba', emoji: '🐬', colorName: 'Biru Muda', colorHex: 0x38bdf8, size: 'Sedang', shape: 'Panjang', desc: 'Ini lumba-lumba. Lumba-lumba hewan yang pintar dan suka melompat.' },
+            { id: 'turtle', name: 'Penyu', emoji: '🐢', colorName: 'Hijau', colorHex: 0x22c55e, size: 'Sedang', shape: 'Lingkaran', desc: 'Ini penyu. Penyu memiliki tempurung keras dan berenang menggunakan siripnya.' },
+            { id: 'octopus', name: 'Gurita', emoji: '🐙', colorName: 'Ungu', colorHex: 0xa855f7, size: 'Sedang', shape: 'Lingkaran', desc: 'Ini gurita. Gurita memiliki kepala bulat dan delapan lengan yang lentur.' },
+            { id: 'jellyfish', name: 'Ubur-ubur', emoji: '🪼', colorName: 'Merah', colorHex: 0xf43f5e, size: 'Kecil', shape: 'Lingkaran', desc: 'Ini ubur-ubur. Tubuh ubur-ubur lembut seperti payung yang menari di air.' },
+            { id: 'crab', name: 'Kepiting', emoji: '🦀', colorName: 'Merah', colorHex: 0xef4444, size: 'Kecil', shape: 'Lingkaran', desc: 'Ini kepiting. Kepiting berjalan menyamping di pasir dan punya dua capit.' },
+            { id: 'seahorse', name: 'Kuda Laut', emoji: '🐴', colorName: 'Kuning', colorHex: 0xfacc15, size: 'Kecil', shape: 'Panjang', desc: 'Ini kuda laut. Kuda laut berenang tegak dan ekornya bisa melingkar.' },
+            { id: 'starfish', name: 'Bintang Laut', emoji: '⭐', colorName: 'Oranye', colorHex: 0xf97316, size: 'Kecil', shape: 'Bintang', desc: 'Ini bintang laut. Bentuknya seperti bintang dengan lima lengan cantik.' },
+            { id: 'pufferfish', name: 'Ikan Buntal', emoji: '🐡', colorName: 'Kuning', colorHex: 0xeab308, size: 'Kecil', shape: 'Lingkaran', desc: 'Ini ikan buntal. Ikan buntal bisa menggembungkan badannya menjadi bulat!' },
+            { id: 'clam', name: 'Kerang Mutiara', emoji: '🐚', colorName: 'Ungu', colorHex: 0xc084fc, size: 'Kecil', shape: 'Lingkaran', desc: 'Ini kerang. Kerang membuka cangkangnya dan menyimpan mutiara berkilau.' }
+        ];
+
+        // ============================================================================
+        // VARIABEL GLOBAL & STATE APLIKASI
+        // ============================================================================
+        let scene, camera, renderer, controls;
+        let bubuGroup, bubuTail, bubuFinL, bubuFinR;
+        let animalMeshes = []; // Menyimpan objek 3D hewan
+        let bubbles = [];
+        let seaweeds = [];
+        let extraCountFish = []; // Ikan tambahan untuk game berhitung
+        let raycaster = new THREE.Raycaster();
+        let mouse = new THREE.Vector2();
+        let clock = new THREE.Clock();
+
+        // Status Pemain & Bubu
+        let starsCount = 0;
+        let bubuTargetPos = null;
+        let bubuVelocity = new THREE.Vector3();
+        let moveState = { up: false, down: false, left: false, right: false, forward: false };
+        let selectedAnimalData = null;
+
+        // Status Mini Game
+        let activeGame = null; // 'feed', 'count', 'color', 'find', 'size'
+        let gameTargetData = null;
+        let isDraggingFood = false;
+
+        // Status Audio
+        let isMuted = false;
+        let masterVolume = 0.8;
+        let lastSpokenText = "Halo teman-teman! Namaku Bubu! Yuk, kita menjelajahi dunia bawah laut!";
+        let synth, bgmLoop;
+        let audioInitialized = false;
+
+        // ============================================================================
+        // SISTEM AUDIO & NARASI BAHASA INDONESIA (WEB SPEECH API + TONE.JS)
+        // ============================================================================
+        function initAudio() {
+            if (audioInitialized) return;
+            try {
+                Tone.start();
+                synth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: "sine" },
+                    envelope: { attack: 0.05, decay: 0.2, sustain: 0.2, release: 0.6 }
+                }).toDestination();
+                synth.volume.value = -10;
+
+                // Musik latar bawah laut yang lembut & menenangkan
+                const notes = ["C4", "E4", "G4", "B4", "A4", "G4", "E4", "D4"];
+                let noteIdx = 0;
+                bgmLoop = new Tone.Loop(time => {
+                    if (!isMuted && synth) {
+                        synth.triggerAttackRelease(notes[noteIdx % notes.length], "4n", time, 0.15);
+                        noteIdx++;
+                    }
+                }, "2n").start(0);
+
+                Tone.Transport.bpm.value = 72;
+                Tone.Transport.start();
+                audioInitialized = true;
+            } catch (e) {
+                console.warn("Audio init skipped:", e);
+            }
+        }
+
+        function speakText(text) {
+            lastSpokenText = text;
+            const dialogEl = document.getElementById('bubu-dialog');
+            if (dialogEl) dialogEl.innerText = text;
+
+            if (isMuted || !('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'id-ID';
+                utterance.rate = 0.95;
+                utterance.pitch = 1.25; // Suara ceria ramah anak
+                window.speechSynthesis.speak(utterance);
+            } catch (e) {
+                console.warn("Speech error:", e);
+            }
+        }
+
+        function repeatSpeech() {
+            playSoundEffect('click');
+            speakText(lastSpokenText);
+        }
+
+        function playSoundEffect(type) {
+            if (isMuted) return;
+            initAudio();
+            if (!synth) return;
+            try {
+                const now = Tone.now();
+                if (type === 'click') {
+                    synth.triggerAttackRelease("G5", "16n", now, 0.3);
+                } else if (type === 'bubble') {
+                    synth.triggerAttackRelease("C5", "32n", now, 0.3);
+                    synth.triggerAttackRelease("G5", "32n", now + 0.07, 0.3);
+                } else if (type === 'success') {
+                    synth.triggerAttackRelease(["C5", "E5", "G5"], "8n", now, 0.5);
+                    synth.triggerAttackRelease(["E5", "G5", "C6"], "4n", now + 0.18, 0.6);
+                } else if (type === 'tryagain') {
+                    synth.triggerAttackRelease("E4", "8n", now, 0.3);
+                    synth.triggerAttackRelease("C4", "8n", now + 0.15, 0.3);
+                }
+            } catch (e) {}
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            const btn = document.getElementById('btn-toggle-mute');
+            const iconMenu = document.getElementById('sound-icon-menu');
+            const iconHud = document.getElementById('sound-icon-hud');
+
+            if (isMuted) {
+                window.speechSynthesis.cancel();
+                btn.innerText = "MATI";
+                btn.className = "btn-kid bg-rose-500 text-white font-bold px-4 py-1.5 rounded-xl";
+                iconMenu.innerText = "🔇";
+                iconHud.innerText = "🔇";
+            } else {
+                btn.innerText = "AKTIF";
+                btn.className = "btn-kid bg-emerald-500 text-white font-bold px-4 py-1.5 rounded-xl";
+                iconMenu.innerText = "🔊";
+                iconHud.innerText = "🔊";
+                playSoundEffect('click');
+            }
+        }
+
+        function updateVolume(val) {
+            masterVolume = val / 100;
+            if (synth) {
+                synth.volume.value = masterVolume === 0 ? -Infinity : (masterVolume * 20) - 22;
+            }
+        }
+
+        // ============================================================================
+        // INISIALISASI DUNIA BAWAH LAUT 3D (THREE.JS)
+        // ============================================================================
+        function initThreeJS() {
+            const container = document.getElementById('canvas-container');
+
+            // Scene & Kabut Bawah Laut
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0077b6);
+            scene.fog = new THREE.FogExp2(0x0077b6, 0.018);
+
+            // Kamera Perspektif
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 200);
+            camera.position.set(0, 6, 18);
+
+            // Renderer WebGL
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            container.appendChild(renderer.domElement);
+
+            // OrbitControls (Anak bisa menggeser kamera untuk melihat sekeliling)
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.07;
+            controls.maxPolarAngle = Math.PI / 2 + 0.15;
+            controls.minDistance = 6;
+            controls.maxDistance = 42;
+
+            // Pencahayaan Matahari Menembus Laut
+            const hemiLight = new THREE.HemisphereLight(0x90e0ef, 0x023e8a, 1.1);
+            scene.add(hemiLight);
+
+            const sunLight = new THREE.DirectionalLight(0xfff3b0, 1.3);
+            sunLight.position.set(15, 35, 15);
+            sunLight.castShadow = true;
+            scene.add(sunLight);
+
+            // Sinar cahaya matahari (God Rays) menembus permukaan air
+            const rayGeo = new THREE.ConeGeometry(6, 35, 16, 1, true);
+            const rayMat = new THREE.MeshBasicMaterial({
+                color: 0xcaf0f8,
+                transparent: true,
+                opacity: 0.08,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+            for (let i = 0; i < 5; i++) {
+                const ray = new THREE.Mesh(rayGeo, rayMat);
+                ray.position.set((i - 2) * 10, 14, -8 + (i % 2) * 6);
+                ray.rotation.z = 0.15;
+                scene.add(ray);
+            }
+
+            // Dasar Pasir Laut Bergelombang
+            const sandGeo = new THREE.PlaneGeometry(140, 140, 32, 32);
+            const posAttr = sandGeo.attributes.position;
+            for (let i = 0; i < posAttr.count; i++) {
+                const x = posAttr.getX(i);
+                const y = posAttr.getY(i);
+                posAttr.setZ(i, Math.sin(x * 0.15) * Math.cos(y * 0.15) * 0.7);
+            }
+            sandGeo.computeVertexNormals();
+            const sandMat = new THREE.MeshStandardMaterial({ color: 0xf4d58d, roughness: 0.9 });
+            const sandFloor = new THREE.Mesh(sandGeo, sandMat);
+            sandFloor.rotation.x = -Math.PI / 2;
+            sandFloor.position.y = -6;
+            sandFloor.receiveShadow = true;
+            scene.add(sandFloor);
+
+            // Terumbu Karang, Batu & Rumput Laut
+            createUnderwaterDecorations();
+
+            // Gelembung Udara Naik
+            createBubbles();
+
+            // Karakter Pemandu Bubu
+            createBubuCharacter();
+
+            // 12 Hewan Laut Interaktif
+            createAllSeaAnimals();
+
+            // Event Listener Klik/Sentuh & Resize
+            window.addEventListener('resize', onWindowResize);
+            renderer.domElement.addEventListener('pointerdown', onPointerDown);
+            setupKeyboardControls();
+        }
+
+        function createUnderwaterDecorations() {
+            const coralColors = [0xff595e, 0xffca3a, 0x8ac926, 0xff70a6, 0xb5179e, 0xff9f1c];
+
+            // Terumbu karang warna-warni & batu laut
+            for (let i = 0; i < 32; i++) {
+                const angle = (i / 32) * Math.PI * 2;
+                const radius = 10 + Math.random() * 28;
+                const x = Math.cos(angle) * radius;
+                const z = Math.sin(angle) * radius;
+
+                if (i % 3 === 0) {
+                    // Batu laut bulat
+                    const rockGeo = new THREE.DodecahedronGeometry(1 + Math.random() * 1.5, 1);
+                    const rockMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.8 });
+                    const rock = new THREE.Mesh(rockGeo, rockMat);
+                    rock.position.set(x, -5.5, z);
+                    scene.add(rock);
+                } else {
+                    // Karang bercabang kartun
+                    const coralGroup = new THREE.Group();
+                    const col = coralColors[i % coralColors.length];
+                    const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.4 });
+                    for (let b = 0; b < 4; b++) {
+                        const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.35, 1.8 + Math.random(), 8), mat);
+                        branch.position.set((Math.random() - 0.5) * 0.8, 0.8, (Math.random() - 0.5) * 0.8);
+                        branch.rotation.set((Math.random() - 0.5) * 0.5, 0, (Math.random() - 0.5) * 0.5);
+                        coralGroup.add(branch);
+                    }
+                    coralGroup.position.set(x, -5.8, z);
+                    scene.add(coralGroup);
+                }
+            }
+
+            // Rumput laut bergoyang
+            const weedMat = new THREE.MeshStandardMaterial({ color: 0x2ec4b6, roughness: 0.5 });
+            for (let i = 0; i < 35; i++) {
+                const weedGroup = new THREE.Group();
+                const h = 3 + Math.random() * 3.5;
+                const blade = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.25, h, 8), weedMat);
+                blade.position.y = h / 2;
+                weedGroup.add(blade);
+                weedGroup.position.set((Math.random() - 0.5) * 55, -6, (Math.random() - 0.5) * 55);
+                weedGroup.userData.phase = Math.random() * Math.PI * 2;
+                scene.add(weedGroup);
+                seaweeds.push(weedGroup);
+            }
+        }
+
+        function createBubbles() {
+            const bubbleGeo = new THREE.SphereGeometry(0.22, 10, 10);
+            const bubbleMat = new THREE.MeshPhysicalMaterial({
+                color: 0xffffff,
+                transparent: true,
+                opacity: 0.45,
+                roughness: 0.1
+            });
+
+            for (let i = 0; i < 65; i++) {
+                const bubble = new THREE.Mesh(bubbleGeo, bubbleMat);
+                const s = 0.4 + Math.random() * 1.2;
+                bubble.scale.set(s, s, s);
+                bubble.position.set(
+                    (Math.random() - 0.5) * 50,
+                    -5 + Math.random() * 22,
+                    (Math.random() - 0.5) * 50
+                );
+                bubble.userData.speed = 0.02 + Math.random() * 0.04;
+                scene.add(bubble);
+                bubbles.push(bubble);
+            }
+        }
+
+        // Helper membuat mata realistis mengilap dengan kilau cahaya
+        function addCartoonEyes(parent, x, y, z, scale = 1) {
+            const socketGeo = new THREE.SphereGeometry(0.24 * scale, 16, 16);
+            const socketMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 });
+            const eyeWhiteGeo = new THREE.SphereGeometry(0.21 * scale, 16, 16);
+            const eyeWhiteMat = new THREE.MeshPhysicalMaterial({ color: 0xf8fafc, roughness: 0.1, clearcoat: 1.0 });
+            const irisGeo = new THREE.SphereGeometry(0.14 * scale, 14, 14);
+            const irisMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.2 });
+            const pupilGeo = new THREE.SphereGeometry(0.09 * scale, 12, 12);
+            const pupilMat = new THREE.MeshBasicMaterial({ color: 0x090d16 });
+            const glintGeo = new THREE.SphereGeometry(0.035 * scale, 8, 8);
+            const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+            [-1, 1].forEach(side => {
+                const socket = new THREE.Mesh(socketGeo, socketMat);
+                socket.position.set(x - 0.02 * scale, y, side * (z - 0.02 * scale));
+                parent.add(socket);
+
+                const eye = new THREE.Mesh(eyeWhiteGeo, eyeWhiteMat);
+                eye.position.set(x, y, side * z);
+
+                const iris = new THREE.Mesh(irisGeo, irisMat);
+                iris.position.set(0.11 * scale, 0.01 * scale, side * 0.03 * scale);
+                eye.add(iris);
+
+                const pupil = new THREE.Mesh(pupilGeo, pupilMat);
+                pupil.position.set(0.15 * scale, 0.01 * scale, side * 0.04 * scale);
+                eye.add(pupil);
+
+                const glint = new THREE.Mesh(glintGeo, glintMat);
+                glint.position.set(0.18 * scale, 0.06 * scale, side * 0.07 * scale);
+                eye.add(glint);
+
+                parent.add(eye);
+            });
+        }
+
+        // Helper membuat sirip organik melengkung & semi-transparan
+        function createOrganicFin(width, height, colorHex, opacity = 0.85) {
+            const shape = new THREE.Shape();
+            shape.moveTo(0, 0);
+            shape.quadraticCurveTo(width * 0.5, height * 0.9, width, height * 0.4);
+            shape.quadraticCurveTo(width * 0.8, 0, 0, -height * 0.2);
+
+            const extrudeSettings = { depth: 0.03, bevelEnabled: true, bevelSegments: 2, steps: 1, bevelSize: 0.015, bevelThickness: 0.015 };
+            const geo = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+            const mat = new THREE.MeshPhysicalMaterial({
+                color: colorHex,
+                roughness: 0.25,
+                metalness: 0.05,
+                clearcoat: 0.8,
+                transparent: true,
+                opacity: opacity
+            });
+            return new THREE.Mesh(geo, mat);
+        }
+
+        // Helper membuat tubuh ikan hidrodinamis halus dengan LatheGeometry
+        function createStreamlinedBody(length, maxRadius, colorHex, bellyColorHex = 0xffffff) {
+            const points = [];
+            const segments = 18;
+            for (let i = 0; i <= segments; i++) {
+                const t = i / segments; // 0 (ekor) ke 1 (moncong)
+                // Kurva profil ikan alami (ramping di ekor, penuh di dada, membulat di kepala)
+                const radius = maxRadius * Math.sin(Math.pow(t, 0.65) * Math.PI) * (0.65 + 0.35 * t);
+                points.push(new THREE.Vector2(Math.max(0.02, radius), (t - 0.5) * length));
+            }
+            const geo = new THREE.LatheGeometry(points, 24);
+            geo.rotateZ(-Math.PI / 2); // Orientasi sepanjang sumbu X (+X adalah depan)
+
+            // Pewarnaan gradasi punggung ke perut menggunakan vertex colors
+            const pos = geo.attributes.position;
+            const colors = [];
+            const topCol = new THREE.Color(colorHex);
+            const botCol = new THREE.Color(bellyColorHex);
+            for (let i = 0; i < pos.count; i++) {
+                const y = pos.getY(i);
+                const mixRatio = THREE.MathUtils.clamp((y + maxRadius * 0.6) / (maxRadius * 1.4), 0, 1);
+                const c = botCol.clone().lerp(topCol, mixRatio);
+                colors.push(c.r, c.g, c.b);
+            }
+            geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+
+            const mat = new THREE.MeshPhysicalMaterial({
+                vertexColors: true,
+                roughness: 0.22,
+                metalness: 0.08,
+                clearcoat: 0.9,
+                clearcoatRoughness: 0.15
+            });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.scale.set(1, 1.05, 0.72); // Sedikit pipih menyamping seperti ikan asli
+            return mesh;
+        }
+
+        // ============================================================================
+        // KARAKTER UTAMA: BUBU (IKAN BADUT REALISTIS & MENGEMAS)
+        // ============================================================================
+        function createBubuCharacter() {
+            bubuGroup = new THREE.Group();
+
+            // Badan ikan badut hidrodinamis bertekstur kulit basah mengilap
+            const body = createStreamlinedBody(2.6, 0.95, 0xff5500, 0xff8c42);
+            bubuGroup.add(body);
+
+            // Tiga garis putih bertepi hitam tipis khas ikan badut (Ocellaris)
+            const stripeMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.25, clearcoat: 0.8 });
+            const rimMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 });
+
+            const stripeConfigs = [
+                { x: 0.55, r: 0.76, tube: 0.11 },
+                { x: -0.1, r: 0.86, tube: 0.13 },
+                { x: -0.85, r: 0.52, tube: 0.09 }
+            ];
+            stripeConfigs.forEach(cfg => {
+                const rim = new THREE.Mesh(new THREE.TorusGeometry(cfg.r, cfg.tube + 0.025, 14, 28), rimMat);
+                rim.rotation.y = Math.PI / 2;
+                rim.scale.set(0.74, 1.06, 1);
+                rim.position.x = cfg.x;
+                bubuGroup.add(rim);
+
+                const stripe = new THREE.Mesh(new THREE.TorusGeometry(cfg.r + 0.01, cfg.tube, 14, 28), stripeMat);
+                stripe.rotation.y = Math.PI / 2;
+                stripe.scale.set(0.74, 1.06, 1);
+                stripe.position.x = cfg.x;
+                bubuGroup.add(stripe);
+            });
+
+            // Mulut kecil ramah
+            const mouth = new THREE.Mesh(
+                new THREE.TorusGeometry(0.14, 0.03, 8, 16, Math.PI),
+                new THREE.MeshStandardMaterial({ color: 0x991b1b })
+            );
+            mouth.position.set(1.26, -0.12, 0);
+            mouth.rotation.set(0, Math.PI / 2, Math.PI);
+            bubuGroup.add(mouth);
+
+            // Ekor kipas organik
+            bubuTail = new THREE.Group();
+            bubuTail.position.set(-1.25, 0, 0);
+            const tailFin = createOrganicFin(0.95, 0.85, 0xff6b00, 0.9);
+            tailFin.rotation.y = Math.PI;
+            tailFin.position.set(0.1, 0, 0);
+            bubuTail.add(tailFin);
+            bubuGroup.add(bubuTail);
+
+            // Sirip dada kiri & kanan (melambai halus)
+            bubuFinL = createOrganicFin(0.65, 0.55, 0xff7b1c, 0.85);
+            bubuFinL.position.set(0.25, -0.25, 0.58);
+            bubuFinL.rotation.set(0.3, -0.5, -0.3);
+            bubuGroup.add(bubuFinL);
+
+            bubuFinR = createOrganicFin(0.65, 0.55, 0xff7b1c, 0.85);
+            bubuFinR.position.set(0.25, -0.25, -0.58);
+            bubuFinR.rotation.set(-0.3, 0.5, -0.3);
+            bubuGroup.add(bubuFinR);
+
+            // Sirip punggung ganda alami
+            const dorsalFront = createOrganicFin(0.75, 0.65, 0xff5500, 0.9);
+            dorsalFront.position.set(0.15, 0.82, 0);
+            dorsalFront.rotation.y = Math.PI;
+            bubuGroup.add(dorsalFront);
+
+            const dorsalBack = createOrganicFin(0.6, 0.5, 0xff6b00, 0.9);
+            dorsalBack.position.set(-0.45, 0.72, 0);
+            dorsalBack.rotation.y = Math.PI;
+            bubuGroup.add(dorsalBack);
+
+            // Mata realistis mengilap
+            addCartoonEyes(bubuGroup, 0.92, 0.22, 0.44, 1.05);
+
+            bubuGroup.position.set(0, 1.5, 4);
+            scene.add(bubuGroup);
+        }
+
+        // ============================================================================
+        // PEMBUATAN 12 HEWAN LAUT 3D REALISTIS & HIDUP
+        // ============================================================================
+        function buildAnimalMesh(data) {
+            const group = new THREE.Group();
+            const mainMat = new THREE.MeshPhysicalMaterial({
+                color: data.colorHex,
+                roughness: 0.28,
+                metalness: 0.08,
+                clearcoat: 0.85,
+                clearcoatRoughness: 0.2
+            });
+            const bellyMat = new THREE.MeshPhysicalMaterial({
+                color: 0xf8fafc,
+                roughness: 0.35,
+                clearcoat: 0.6
+            });
+
+            switch (data.id) {
+                case 'whale': { // Paus Biru Realistis
+                    const body = createStreamlinedBody(8.5, 2.2, 0x1e40af, 0xdbeafe);
+                    group.add(body);
+                    // Alur lipatan tenggorokan paus balin
+                    for (let g = -3; g <= 3; g++) {
+                        const groove = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 3.2, 8), bellyMat);
+                        groove.rotation.z = Math.PI / 2;
+                        groove.position.set(1.2, -1.55 + Math.abs(g) * 0.08, g * 0.24);
+                        group.add(groove);
+                    }
+                    // Sirip dada panjang & sirip ekor horizontal
+                    [-1, 1].forEach(s => {
+                        const flipper = createOrganicFin(2.4, 0.9, 0x1d4ed8, 0.95);
+                        flipper.position.set(0.8, -0.8, s * 1.4);
+                        flipper.rotation.set(s * 0.4, s * -0.6, -0.4);
+                        group.add(flipper);
+                    });
+                    const fluke = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.18, 3.6), mainMat);
+                    fluke.position.set(-4.3, 0, 0);
+                    group.add(fluke);
+                    addCartoonEyes(group, 2.8, 0.15, 1.45, 1.5);
+                    break;
+                }
+                case 'shark': { // Hiu Realistis
+                    const body = createStreamlinedBody(5.4, 1.15, 0x475569, 0xf1f5f9);
+                    group.add(body);
+                    // Celah insang (3 garis di sisi leher)
+                    const gillMat = new THREE.MeshStandardMaterial({ color: 0x0f172a });
+                    [-1, 1].forEach(s => {
+                        for (let g = 0; g < 3; g++) {
+                            const gill = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.45, 0.05), gillMat);
+                            gill.position.set(1.1 - g * 0.18, 0, s * 0.78);
+                            group.add(gill);
+                        }
+                        const pecFin = createOrganicFin(1.4, 0.75, 0x475569, 0.95);
+                        pecFin.position.set(0.5, -0.55, s * 0.65);
+                        pecFin.rotation.set(s * 0.45, s * -0.5, -0.35);
+                        group.add(pecFin);
+                    });
+                    // Sirip punggung segitiga khas hiu
+                    const dorsal = createOrganicFin(1.2, 1.25, 0x334155, 0.98);
+                    dorsal.position.set(0.3, 0.95, 0);
+                    dorsal.rotation.y = Math.PI;
+                    group.add(dorsal);
+                    // Ekor sabit asimetris hiu
+                    const tailTop = createOrganicFin(1.3, 1.35, 0x475569, 0.95);
+                    tailTop.position.set(-2.5, 0.1, 0);
+                    tailTop.rotation.y = Math.PI;
+                    group.add(tailTop);
+                    const tailBot = createOrganicFin(0.9, 0.75, 0x475569, 0.95);
+                    tailBot.position.set(-2.5, -0.1, 0);
+                    tailBot.rotation.set(Math.PI, Math.PI, 0);
+                    group.add(tailBot);
+                    addCartoonEyes(group, 1.85, 0.22, 0.62, 1.1);
+                    break;
+                }
+                case 'dolphin': { // Lumba-lumba Realistis
+                    const body = createStreamlinedBody(4.4, 0.95, 0x0284c7, 0xe0f2fe);
+                    group.add(body);
+                    // Moncong (rostrum) khas lumba-lumba
+                    const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.34, 0.95, 16), mainMat);
+                    snout.rotation.z = -Math.PI / 2;
+                    snout.position.set(2.35, -0.12, 0);
+                    group.add(snout);
+                    // Sirip punggung melengkung
+                    const dorsal = createOrganicFin(0.95, 0.85, 0x0369a1, 0.95);
+                    dorsal.position.set(0.2, 0.85, 0);
+                    dorsal.rotation.y = Math.PI;
+                    group.add(dorsal);
+                    [-1, 1].forEach(s => {
+                        const flipper = createOrganicFin(1.0, 0.45, 0x0284c7, 0.95);
+                        flipper.position.set(0.6, -0.45, s * 0.55);
+                        flipper.rotation.set(s * 0.4, s * -0.5, -0.3);
+                        group.add(flipper);
+                    });
+                    const fluke = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.12, 1.9), mainMat);
+                    fluke.position.set(-2.25, 0, 0);
+                    group.add(fluke);
+                    addCartoonEyes(group, 1.55, 0.18, 0.55, 1.0);
+                    break;
+                }
+                case 'turtle': { // Penyu Hijau Realistis
+                    const shell = new THREE.Mesh(new THREE.SphereGeometry(1.45, 24, 20), mainMat);
+                    shell.scale.set(1.25, 0.52, 1.05);
+                    group.add(shell);
+                    // Pola sisik karapas (scutes)
+                    const scuteMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.45 });
+                    for (let i = -1; i <= 1; i++) {
+                        const scute = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.52, 0.15, 6), scuteMat);
+                        scute.position.set(i * 0.65, 0.68 - Math.abs(i) * 0.12, 0);
+                        group.add(scute);
+                    }
+                    const skinMat = new THREE.MeshPhysicalMaterial({ color: 0x4ade80, roughness: 0.4, clearcoat: 0.5 });
+                    const head = new THREE.Mesh(new THREE.SphereGeometry(0.48, 16, 16), skinMat);
+                    head.scale.set(1.2, 0.9, 0.9);
+                    head.position.set(1.85, 0.05, 0);
+                    group.add(head);
+                    [-1, 1].forEach(s => {
+                        const frontFlipper = createOrganicFin(1.5, 0.55, 0x22c55e, 0.95);
+                        frontFlipper.position.set(0.7, -0.1, s * 1.25);
+                        frontFlipper.rotation.set(s * 0.2, s * -0.9, 0);
+                        group.add(frontFlipper);
+
+                        const backFlipper = createOrganicFin(0.85, 0.4, 0x22c55e, 0.95);
+                        backFlipper.position.set(-1.3, -0.15, s * 0.8);
+                        backFlipper.rotation.set(s * 0.2, s * -1.2, 0);
+                        group.add(backFlipper);
+                    });
+                    addCartoonEyes(group, 2.05, 0.22, 0.32, 0.9);
+                    break;
+                }
+                case 'octopus': { // Gurita Realistis dengan Tentakel Melengkung & Penghisap
+                    const head = new THREE.Mesh(new THREE.SphereGeometry(1.15, 24, 24), mainMat);
+                    head.scale.set(1.05, 1.25, 1.0);
+                    head.position.y = 0.75;
+                    group.add(head);
+
+                    const suckerMat = new THREE.MeshStandardMaterial({ color: 0xf3e8ff, roughness: 0.3 });
+                    for (let i = 0; i < 8; i++) {
+                        const angle = (i / 8) * Math.PI * 2;
+                        const curve = new THREE.CatmullRomCurve3([
+                            new THREE.Vector3(Math.cos(angle) * 0.55, 0.1, Math.sin(angle) * 0.55),
+                            new THREE.Vector3(Math.cos(angle) * 1.15, -0.45, Math.sin(angle) * 1.15),
+                            new THREE.Vector3(Math.cos(angle + 0.3) * 1.55, -0.95, Math.sin(angle + 0.3) * 1.55),
+                            new THREE.Vector3(Math.cos(angle + 0.5) * 1.85, -0.75, Math.sin(angle + 0.5) * 1.85)
+                        ]);
+                        const armGeo = new THREE.TubeGeometry(curve, 16, 0.16, 10, false);
+                        const arm = new THREE.Mesh(armGeo, mainMat);
+                        group.add(arm);
+
+                        // Bintik penghisap (suckers) di bawah tentakel
+                        const pt = curve.getPoint(0.55);
+                        const sucker = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), suckerMat);
+                        sucker.position.set(pt.x, pt.y - 0.12, pt.z);
+                        group.add(sucker);
+                    }
+                    addCartoonEyes(group, 0.95, 0.65, 0.52, 1.15);
+                    break;
+                }
+                case 'jellyfish': { // Ubur-ubur Transparan Bercahaya
+                    const glassMat = new THREE.MeshPhysicalMaterial({
+                        color: data.colorHex,
+                        roughness: 0.15,
+                        transmission: 0.45,
+                        transparent: true,
+                        opacity: 0.82,
+                        clearcoat: 1.0
+                    });
+                    const bell = new THREE.Mesh(new THREE.SphereGeometry(1.15, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.55), glassMat);
+                    group.add(bell);
+                    const frill = new THREE.Mesh(new THREE.TorusGeometry(1.08, 0.12, 10, 24), glassMat);
+                    frill.rotation.x = Math.PI / 2;
+                    group.add(frill);
+
+                    for (let i = 0; i < 8; i++) {
+                        const ang = (i / 8) * Math.PI * 2;
+                        const curve = new THREE.CatmullRomCurve3([
+                            new THREE.Vector3(Math.cos(ang) * 0.5, 0, Math.sin(ang) * 0.5),
+                            new THREE.Vector3(Math.cos(ang) * 0.65, -0.7, Math.sin(ang) * 0.65),
+                            new THREE.Vector3(Math.cos(ang) * 0.35, -1.4, Math.sin(ang) * 0.35),
+                            new THREE.Vector3(Math.cos(ang) * 0.55, -2.0, Math.sin(ang) * 0.55)
+                        ]);
+                        const tentacle = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.04, 6, false), bellyMat);
+                        group.add(tentacle);
+                    }
+                    addCartoonEyes(group, 0.85, 0.45, 0.45, 0.9);
+                    break;
+                }
+                case 'crab': { // Kepiting Realistis dengan Cangkang Bertekstur & Kaki Beruas
+                    const body = new THREE.Mesh(new THREE.SphereGeometry(1.1, 20, 16), mainMat);
+                    body.scale.set(0.88, 0.48, 1.35);
+                    group.add(body);
+                    // 6 Kaki jalan beruas
+                    [-1, 1].forEach(s => {
+                        for (let l = -1; l <= 1; l++) {
+                            const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.04, 1.1, 8), mainMat);
+                            leg.position.set(l * 0.35, -0.2, s * 1.35);
+                            leg.rotation.x = s * 0.9;
+                            group.add(leg);
+                        }
+                        // Sepasang capit besar
+                        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.8, 10), mainMat);
+                        arm.position.set(0.75, 0.1, s * 1.15);
+                        arm.rotation.z = -0.6;
+                        group.add(arm);
+
+                        const clawTop = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 12), mainMat);
+                        clawTop.scale.set(1.4, 0.7, 0.8);
+                        clawTop.position.set(1.15, 0.25, s * 1.25);
+                        group.add(clawTop);
+                    });
+                    addCartoonEyes(group, 0.72, 0.55, 0.38, 0.85);
+                    break;
+                }
+                case 'seahorse': { // Kuda Laut Beruas Realistis
+                    const bodyCurve = new THREE.CatmullRomCurve3([
+                        new THREE.Vector3(0.2, 1.1, 0),
+                        new THREE.Vector3(0, 0.4, 0),
+                        new THREE.Vector3(0.15, -0.3, 0),
+                        new THREE.Vector3(-0.15, -1.0, 0),
+                        new THREE.Vector3(0.25, -1.4, 0),
+                        new THREE.Vector3(0.45, -1.15, 0)
+                    ]);
+                    const bodyGeo = new THREE.TubeGeometry(bodyCurve, 24, 0.32, 14, false);
+                    const body = new THREE.Mesh(bodyGeo, mainMat);
+                    group.add(body);
+
+                    // Cincin ruas tulang kuda laut
+                    for (let r = 0.15; r <= 0.85; r += 0.12) {
+                        const pt = bodyCurve.getPoint(r);
+                        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.34 * (1 - r * 0.4), 0.04, 8, 16), mainMat);
+                        ring.rotation.x = Math.PI / 2;
+                        ring.position.copy(pt);
+                        group.add(ring);
+                    }
+                    const head = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 16), mainMat);
+                    head.scale.set(1.15, 0.9, 0.85);
+                    head.position.set(0.22, 1.15, 0);
+                    group.add(head);
+
+                    const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.16, 0.65, 12), mainMat);
+                    snout.rotation.z = -Math.PI / 2;
+                    snout.position.set(0.75, 1.08, 0);
+                    group.add(snout);
+
+                    const backFin = createOrganicFin(0.45, 0.55, 0xfef08a, 0.8);
+                    backFin.position.set(-0.22, 0.1, 0);
+                    backFin.rotation.y = Math.PI;
+                    group.add(backFin);
+
+                    addCartoonEyes(group, 0.48, 1.22, 0.28, 0.85);
+                    break;
+                }
+                case 'starfish': { // Bintang Laut Bertekstur Bintik Alami
+                    for (let i = 0; i < 5; i++) {
+                        const angle = (i / 5) * Math.PI * 2;
+                        const arm = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.65, 14), mainMat);
+                        arm.scale.set(1, 1, 0.45);
+                        arm.position.set(Math.cos(angle) * 0.72, Math.sin(angle) * 0.72, 0);
+                        arm.rotation.z = angle - Math.PI / 2;
+                        group.add(arm);
+
+                        // Bintik tekstur kulit bintang laut
+                        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), bellyMat);
+                        dot.position.set(Math.cos(angle) * 0.8, Math.sin(angle) * 0.8, 0.18);
+                        group.add(dot);
+                    }
+                    addCartoonEyes(group, 0.08, 0.18, 0.24, 0.8);
+                    break;
+                }
+                case 'pufferfish': { // Ikan Buntal Realistis dengan Duri & Sirip Transparan
+                    const body = createStreamlinedBody(2.4, 1.15, 0xd97706, 0xfef3c7);
+                    body.scale.set(1.0, 1.05, 1.0);
+                    group.add(body);
+                    for (let i = 0; i < 24; i++) {
+                        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.35, 8), bellyMat);
+                        const phi = Math.acos(-1 + (2 * i) / 24);
+                        const theta = Math.sqrt(24 * Math.PI) * phi;
+                        spike.position.setFromSphericalCoords(1.12, phi, theta);
+                        spike.lookAt(0, 0, 0);
+                        spike.rotateX(Math.PI);
+                        group.add(spike);
+                    }
+                    const tail = createOrganicFin(0.75, 0.65, 0xfacc15, 0.85);
+                    tail.position.set(-1.15, 0, 0);
+                    tail.rotation.y = Math.PI;
+                    group.add(tail);
+                    addCartoonEyes(group, 0.88, 0.32, 0.55, 1.15);
+                    break;
+                }
+                case 'clam': { // Kerang Mutiara Bergelombang Realistis
+                    const topShell = new THREE.Mesh(new THREE.SphereGeometry(1.15, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), mainMat);
+                    topShell.scale.set(1.1, 0.55, 1.25);
+                    topShell.rotation.z = -0.45;
+                    group.add(topShell);
+                    const botShell = new THREE.Mesh(new THREE.SphereGeometry(1.15, 24, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mainMat);
+                    botShell.scale.set(1.1, 0.55, 1.25);
+                    group.add(botShell);
+                    // Mutiara berkilau tinggi
+                    const pearlMat = new THREE.MeshPhysicalMaterial({
+                        color: 0xffffff,
+                        roughness: 0.05,
+                        metalness: 0.1,
+                        clearcoat: 1.0,
+                        iridescence: 1.0
+                    });
+                    const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.36, 20, 20), pearlMat);
+                    pearl.position.set(0.25, 0.08, 0);
+                    group.add(pearl);
+                    addCartoonEyes(group, 0.85, 0.42, 0.42, 0.85);
+                    break;
+                }
+                default: { // Ikan Badut teman Bubu (realistis)
+                    const body = createStreamlinedBody(2.2, 0.82, 0xff5500, 0xff9e5e);
+                    group.add(body);
+                    const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.11, 12, 24), bellyMat);
+                    stripe.rotation.y = Math.PI / 2;
+                    stripe.scale.set(0.74, 1.05, 1);
+                    stripe.position.x = 0.15;
+                    group.add(stripe);
+                    const tail = createOrganicFin(0.8, 0.7, 0xff6b00, 0.9);
+                    tail.position.set(-1.05, 0, 0);
+                    tail.rotation.y = Math.PI;
+                    group.add(tail);
+                    addCartoonEyes(group, 0.78, 0.2, 0.38, 0.95);
+                    break;
+                }
+            }
+
+            // Simpan metadata ke semua child agar Raycaster mudah mendeteksi klik/sentuh
+            group.traverse(child => {
+                if (child.isMesh) {
+                    child.userData.animalData = data;
+                    child.userData.parentGroup = group;
+                }
+            });
+            group.userData.animalData = data;
+            return group;
+        }
+
+        function createAllSeaAnimals() {
+            const positions = [
+                [-8, 3, -4], [14, 5, -14], [-18, 7, -18], [10, 4, -6],
+                [-11, 1, 3], [12, 0, 2], [-5, 6, -10], [8, -4.8, 5],
+                [-14, 2, -9], [4, -5.2, 7], [6, 3, -2], [-9, -5.0, 8]
+            ];
+
+            SEA_ANIMALS_DATA.forEach((data, idx) => {
+                const mesh = buildAnimalMesh(data);
+                const pos = positions[idx];
+                mesh.position.set(pos[0], pos[1], pos[2]);
+                mesh.userData.basePos = new THREE.Vector3(pos[0], pos[1], pos[2]);
+                mesh.userData.orbitRadius = (data.id === 'crab' || data.id === 'starfish' || data.id === 'clam') ? 0.6 : 2.5 + Math.random() * 2;
+                mesh.userData.orbitSpeed = 0.3 + Math.random() * 0.4;
+                mesh.userData.phase = Math.random() * Math.PI * 2;
+                mesh.userData.bounceTimer = 0;
+
+                scene.add(mesh);
+                animalMeshes.push(mesh);
+            });
+        }
+
+        // ============================================================================
+        // INTERAKSI KLIK / SENTUH OBJEK 3D (RAYCASTER)
+        // ============================================================================
+        function onPointerDown(event) {
+            if (!document.getElementById('main-menu').classList.contains('hidden')) return;
+
+            const rect = renderer.domElement.getBoundingClientRect();
+            mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(scene.children, true);
+
+            for (let i = 0; i < intersects.length; i++) {
+                const hit = intersects[i].object;
+                if (hit.userData && hit.userData.animalData) {
+                    handleAnimalInteraction(hit.userData.animalData, hit.userData.parentGroup);
+                    break;
+                }
+            }
+        }
+
+        function handleAnimalInteraction(data, meshGroup) {
+            playSoundEffect('bubble');
+            if (meshGroup) {
+                meshGroup.userData.bounceTimer = 1.0; // Animasi loncat senang
+            }
+
+            // Cek jika sedang dalam mini game tertentu
+            if (activeGame === 'color') {
+                checkColorGameAnswer(data);
+                return;
+            }
+            if (activeGame === 'find') {
+                checkFindGameAnswer(data);
+                return;
+            }
+            if (activeGame === 'size') {
+                checkSizeGameAnswer(data);
+                return;
+            }
+
+            // Mode Jelajah Bebas: Tampilkan Kartu Informasi & Narasi
+            selectedAnimalData = data;
+            document.getElementById('info-emoji').innerText = data.emoji;
+            document.getElementById('info-name').innerText = data.name;
+            document.getElementById('info-color-tag').innerText = `Warna: ${data.colorName}`;
+            document.getElementById('info-size-tag').innerText = `Ukuran: ${data.size}`;
+            document.getElementById('info-desc').innerText = data.desc;
+            document.getElementById('animal-info-modal').classList.remove('hidden');
+
+            speakText(data.desc);
+        }
+
+        function closeAnimalInfo() {
+            playSoundEffect('click');
+            document.getElementById('animal-info-modal').classList.add('hidden');
+        }
+
+        function speakCurrentAnimal() {
+            if (selectedAnimalData) {
+                speakText(selectedAnimalData.desc);
+            }
+        }
+
+        function swimToCurrentAnimal() {
+            if (!selectedAnimalData) return;
+            closeAnimalInfo();
+            const targetMesh = animalMeshes.find(m => m.userData.animalData.id === selectedAnimalData.id);
+            if (targetMesh) {
+                bubuTargetPos = targetMesh.position.clone().add(new THREE.Vector3(0, 0.5, 3));
+                speakText(`Ayo kita berenang mendekati ${selectedAnimalData.name}!`);
+            }
+        }
+
+        // ============================================================================
+        // KONTROL GERAKAN BUBU (TOMBOL, KEYBOARD, POSISI AWAL)
+        // ============================================================================
+        function setMove(dir, isPressed) {
+            if (isPressed) {
+                initAudio();
+                bubuTargetPos = null; // Batalkan auto-swim jika dikontrol manual
+            }
+            moveState[dir] = isPressed;
+        }
+
+        function stopBubu() {
+            playSoundEffect('click');
+            moveState = { up: false, down: false, left: false, right: false, forward: false };
+            bubuTargetPos = null;
+            bubuVelocity.set(0, 0, 0);
+        }
+
+        function resetBubuPosition() {
+            playSoundEffect('bubble');
+            stopBubu();
+            bubuGroup.position.set(0, 1.5, 4);
+            bubuGroup.rotation.set(0, 0, 0);
+            camera.position.set(0, 6, 18);
+            controls.target.set(0, 1.5, 4);
+            speakText("Bubu kembali ke posisi awal!");
+        }
+
+        function setupKeyboardControls() {
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowUp' || e.key === 'w') setMove('up', true);
+                if (e.key === 'ArrowDown' || e.key === 's') setMove('down', true);
+                if (e.key === 'ArrowLeft' || e.key === 'a') setMove('left', true);
+                if (e.key === 'ArrowRight' || e.key === 'd') setMove('right', true);
+                if (e.key === ' ') setMove('forward', true);
+            });
+            window.addEventListener('keyup', (e) => {
+                if (e.key === 'ArrowUp' || e.key === 'w') setMove('up', false);
+                if (e.key === 'ArrowDown' || e.key === 's') setMove('down', false);
+                if (e.key === 'ArrowLeft' || e.key === 'a') setMove('left', false);
+                if (e.key === 'ArrowRight' || e.key === 'd') setMove('right', false);
+                if (e.key === ' ') setMove('forward', false);
+            });
+        }
+
+        function bubuGreet() {
+            playSoundEffect('bubble');
+            const greetings = [
+                "Halo teman-teman! Namaku Bubu!",
+                "Yuk, kita menjelajahi dunia bawah laut!",
+                "Wah, lihat! Banyak sahabat laut yang lucu!",
+                "Sentuh hewan laut untuk mendengar ceritanya ya!"
+            ];
+            const msg = greetings[Math.floor(Math.random() * greetings.length)];
+            speakText(msg);
+        }
+
+        // ============================================================================
+        // NAVIGASI MENU & TRANSISI MENYELAM
+        // ============================================================================
+        function startAdventure(mode) {
+            initAudio();
+            playSoundEffect('bubble');
+
+            // Tampilkan efek menyelam
+            const diveEl = document.getElementById('dive-overlay');
+            diveEl.classList.remove('hidden');
+            diveEl.classList.add('dive-effect');
+
+            setTimeout(() => {
+                document.getElementById('main-menu').classList.add('hidden');
+                document.getElementById('game-hud').classList.remove('hidden');
+                diveEl.classList.add('hidden');
+                diveEl.classList.remove('dive-effect');
+
+                if (mode === 'encyclopedia') {
+                    openAnimalList();
+                    speakText("Ayo belajar mengenal nama-nama hewan laut!");
+                } else {
+                    speakText("Halo teman-teman! Namaku Bubu! Yuk, kita menjelajahi dunia bawah laut!");
+                }
+            }, 900);
+        }
+
+        function returnToMenu() {
+            playSoundEffect('click');
+            stopCurrentGame();
+            document.getElementById('game-hud').classList.add('hidden');
+            document.getElementById('main-menu').classList.remove('hidden');
+        }
+
+        function openAnimalList() {
+            playSoundEffect('click');
+            const grid = document.getElementById('animal-grid');
+            grid.innerHTML = '';
+            SEA_ANIMALS_DATA.forEach(animal => {
+                const btn = document.createElement('button');
+                btn.className = "btn-kid bg-cyan-50 hover:bg-cyan-100 border-2 border-cyan-300 rounded-2xl p-3 flex flex-col items-center text-center";
+                btn.innerHTML = `
+                    <span class="text-4xl mb-1">${animal.emoji}</span>
+                    <span class="font-bold text-blue-900 text-sm">${animal.name}</span>
+                    <span class="text-xs text-cyan-700">${animal.colorName}</span>
+                `;
+                btn.onclick = () => {
+                    closeAnimalList();
+                    const mesh = animalMeshes.find(m => m.userData.animalData.id === animal.id);
+                    handleAnimalInteraction(animal, mesh);
+                };
+                grid.appendChild(btn);
+            });
+            document.getElementById('animal-list-modal').classList.remove('hidden');
+        }
+
+        function closeAnimalList() {
+            document.getElementById('animal-list-modal').classList.add('hidden');
+        }
+
+        // ============================================================================
+        // 5 MINI GAME EDUKATIF INTERAKTIF PAUD
+        // ============================================================================
+        function openGameSelector() {
+            playSoundEffect('click');
+            document.getElementById('game-selector-modal').classList.remove('hidden');
+        }
+
+        function closeGameSelector() {
+            document.getElementById('game-selector-modal').classList.add('hidden');
+        }
+
+        function stopCurrentGame() {
+            activeGame = null;
+            gameTargetData = null;
+            document.getElementById('mission-panel').classList.add('hidden');
+            document.getElementById('draggable-food').classList.add('hidden');
+            clearExtraCountFish();
+        }
+
+        function awardStar(message) {
+            starsCount++;
+            document.getElementById('hud-stars').innerText = starsCount;
+            document.getElementById('menu-stars').innerText = starsCount;
+            document.getElementById('badge-stars').innerText = starsCount;
+            updateBadgesUI();
+
+            playSoundEffect('success');
+            const celEl = document.getElementById('celebration-overlay');
+            document.getElementById('celebration-text').innerText = "HEBAT!";
+            document.getElementById('celebration-sub').innerText = message || "+1 Bintang Penjelajah!";
+            celEl.classList.remove('hidden');
+
+            setTimeout(() => {
+                celEl.classList.add('hidden');
+            }, 2200);
+        }
+
+        function startMiniGame(type) {
+            closeGameSelector();
+            stopCurrentGame();
+            activeGame = type;
+
+            const panel = document.getElementById('mission-panel');
+            const controlsDiv = document.getElementById('mission-controls');
+            panel.classList.remove('hidden');
+            controlsDiv.innerHTML = '';
+
+            if (type === 'feed') setupFeedGame();
+            if (type === 'count') setupCountGame();
+            if (type === 'color') setupColorGame();
+            if (type === 'find') setupFindGame();
+            if (type === 'size') setupSizeGame();
+        }
+
+        // ----------------------------------------------------------------------------
+        // PERMAINAN 5: MEMBERI MAKAN IKAN (SERET MAKANAN KE IKAN 3D)
+        // ----------------------------------------------------------------------------
+        function setupFeedGame() {
+            const hungryFish = SEA_ANIMALS_DATA[Math.floor(Math.random() * 6)];
+            gameTargetData = hungryFish;
+
+            document.getElementById('mission-badge').innerText = "🍤 Memberi Makan Ikan";
+            document.getElementById('mission-title').innerText = `Beri makan ${hungryFish.name} ${hungryFish.emoji}!`;
+            document.getElementById('mission-desc').innerText = `Seret udang ke arah ${hungryFish.name} di dalam laut!`;
+
+            const foodEl = document.getElementById('draggable-food');
+            foodEl.classList.remove('hidden');
+            foodEl.style.left = '50%';
+            foodEl.style.top = '65%';
+            foodEl.style.transform = 'translate(-50%, -50%)';
+
+            // Arahkan Bubu & kamera ke ikan yang lapar
+            const targetMesh = animalMeshes.find(m => m.userData.animalData.id === hungryFish.id);
+            if (targetMesh) {
+                bubuTargetPos = targetMesh.position.clone().add(new THREE.Vector3(-2.5, 0, 3));
+            }
+
+            speakText(`Ayo kita beri makan ${hungryFish.name}! Seret makanan ke arah ${hungryFish.name} ya!`);
+        }
+
+        // Logika seret makanan (Mouse & Touch)
+        const foodElement = document.getElementById('draggable-food');
+        foodElement.addEventListener('pointerdown', (e) => {
+            isDraggingFood = true;
+            foodElement.setPointerCapture(e.pointerId);
+        });
+        foodElement.addEventListener('pointermove', (e) => {
+            if (!isDraggingFood) return;
+            foodElement.style.left = `${e.clientX}px`;
+            foodElement.style.top = `${e.clientY}px`;
+        });
+        foodElement.addEventListener('pointerup', (e) => {
+            if (!isDraggingFood) return;
+            isDraggingFood = false;
+
+            // Cek apakah posisi makanan mengenai ikan 3D lewat Raycaster
+            const rect = renderer.domElement.getBoundingClientRect();
+            mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            raycaster.setFromCamera(mouse, camera);
+            const hits = raycaster.intersectObjects(scene.children, true);
+
+            let fed = false;
+            for (let h of hits) {
+                if (h.object.userData && h.object.userData.animalData) {
+                    const hitAnimal = h.object.userData.animalData;
+                    h.object.userData.parentGroup.userData.bounceTimer = 1.5;
+                    fed = true;
+                    break;
+                }
+            }
+
+            if (fed) {
+                foodElement.classList.add('hidden');
+                speakText("Terima kasih sudah memberi makan ikan! Nyam nyam, enak sekali!");
+                awardStar("Ikan senang mendapat makanan!");
+                setTimeout(() => {
+                    if (activeGame === 'feed') setupFeedGame();
+                }, 2500);
+            } else {
+                speakText("Coba dekatkan makanannya langsung ke tubuh ikannya ya!");
+            }
+        });
+
+        // ----------------------------------------------------------------------------
+        // PERMAINAN 6: MENGHITUNG IKAN (ANGKA 1 - 10 DALAM LINGKUNGAN 3D)
+        // ----------------------------------------------------------------------------
+        function clearExtraCountFish() {
+            extraCountFish.forEach(f => scene.remove(f));
+            extraCountFish = [];
+        }
+
+        function setupCountGame() {
+            clearExtraCountFish();
+            const countTarget = Math.floor(Math.random() * 8) + 2; // 2 sampai 9 ikan kuning
+            gameTargetData = countTarget;
+
+            document.getElementById('mission-badge').innerText = "🔢 Menghitung Ikan";
+            document.getElementById('mission-title').innerText = "Berapa jumlah ikan kuning yang berenang?";
+            document.getElementById('mission-desc').innerText = "Hitung ikan kuning di depan Bubu, lalu pilih angkanya!";
+
+            // Reset kamera & Bubu agar ikan berhitung terlihat jelas
+            resetBubuPosition();
+
+            // Munculkan sejumlah ikan kuning 3D berjejer rapi di depan Bubu
+            const yellowFishData = { id: 'clownfish', name: 'Ikan Kuning', colorHex: 0xfacc15 };
+            for (let i = 0; i < countTarget; i++) {
+                const fMesh = buildAnimalMesh(yellowFishData);
+                const cols = 5;
+                const row = Math.floor(i / cols);
+                const col = i % cols;
+                fMesh.position.set((col - 2) * 2.4, 3.2 - row * 2.0, 0);
+                fMesh.userData.phase = i * 0.7;
+                scene.add(fMesh);
+                extraCountFish.push(fMesh);
+            }
+
+            // Buat tombol angka 1 sampai 10
+            const controlsDiv = document.getElementById('mission-controls');
+            controlsDiv.innerHTML = '';
+            for (let n = 1; n <= 10; n++) {
+                const btn = document.createElement('button');
+                btn.className = "btn-kid bg-yellow-400 hover:bg-yellow-300 text-blue-950 font-bold w-11 h-11 rounded-xl text-xl";
+                btn.innerText = n;
+                btn.onclick = () => checkCountAnswer(n);
+                controlsDiv.appendChild(btn);
+            }
+
+            speakText("Ayo hitung bersama Bubu! Ada berapa ikan berwarna kuning yang berenang di depanmu?");
+        }
+
+        function checkCountAnswer(selectedNum) {
+            if (selectedNum === gameTargetData) {
+                speakText(`Hebat sekali! Kamu pintar! Jumlah ikannya benar ada ${gameTargetData}!`);
+                awardStar(`Berhasil menghitung ${gameTargetData} ikan!`);
+                setTimeout(() => {
+                    if (activeGame === 'count') setupCountGame();
+                }, 2500);
+            } else {
+                playSoundEffect('tryagain');
+                const hint = selectedNum < gameTargetData ? "Masih kurang sedikit, ayo hitung lagi pelan-pelan!" : "Kelebihan sedikit, ayo kita hitung ulang bersama!";
+                speakText(`Belum tepat, tidak apa-apa. ${hint}`);
+            }
+        }
+
+        // ----------------------------------------------------------------------------
+        // PERMAINAN 7: MENGENAL WARNA
+        // ----------------------------------------------------------------------------
+        function setupColorGame() {
+            const colors = ['Merah', 'Kuning', 'Hijau', 'Biru', 'Oranye', 'Ungu'];
+            const chosenColor = colors[Math.floor(Math.random() * colors.length)];
+            gameTargetData = chosenColor;
+
+            document.getElementById('mission-badge').innerText = "🎨 Mengenal Warna";
+            document.getElementById('mission-title').innerText = `Cari hewan berwarna ${chosenColor.toUpperCase()}!`;
+            document.getElementById('mission-desc').innerText = `Sentuh atau klik hewan laut yang berwarna ${chosenColor}!`;
+
+            speakText(`Teman-teman, ayo cari hewan laut yang berwarna ${chosenColor}!`);
+        }
+
+        function checkColorGameAnswer(animalData) {
+            if (animalData.colorName.toLowerCase().includes(gameTargetData.toLowerCase())) {
+                speakText(`Pintar! ${animalData.name} memang berwarna ${gameTargetData}!`);
+                awardStar(`Menemukan warna ${gameTargetData}!`);
+                setTimeout(() => {
+                    if (activeGame === 'color') setupColorGame();
+                }, 2300);
+            } else {
+                playSoundEffect('tryagain');
+                speakText(`Itu ${animalData.name}, warnanya ${animalData.colorName}. Ayo cari yang berwarna ${gameTargetData}!`);
+            }
+        }
+
+        // ----------------------------------------------------------------------------
+        // PERMAINAN 8: MENCARI SAHABAT HEWAN LAUT
+        // ----------------------------------------------------------------------------
+        function setupFindGame() {
+            const targetAnimal = SEA_ANIMALS_DATA[Math.floor(Math.random() * SEA_ANIMALS_DATA.length)];
+            gameTargetData = targetAnimal;
+
+            document.getElementById('mission-badge').innerText = "🔍 Mencari Sahabat Laut";
+            document.getElementById('mission-title').innerText = `Temukan ${targetAnimal.name} ${targetAnimal.emoji}!`;
+            document.getElementById('mission-desc').innerText = `Ayo bantu Bubu mencari ${targetAnimal.name} di dalam laut!`;
+
+            speakText(`Bubu ingin bertemu ${targetAnimal.name}. Ayo bantu Bubu mencari ${targetAnimal.name}!`);
+        }
+
+        function checkFindGameAnswer(animalData) {
+            if (animalData.id === gameTargetData.id) {
+                speakText(`Hore! Kamu berhasil menemukan ${animalData.name}! Hebat sekali!`);
+                awardStar(`Menemukan ${animalData.name}!`);
+                setTimeout(() => {
+                    if (activeGame === 'find') setupFindGame();
+                }, 2300);
+            } else {
+                playSoundEffect('tryagain');
+                speakText(`Ini adalah ${animalData.name}. Ayo kita cari ${gameTargetData.name} lagi!`);
+            }
+        }
+
+        // ----------------------------------------------------------------------------
+        // PERMAINAN 9: MENGENAL BENTUK DAN UKURAN
+        // ----------------------------------------------------------------------------
+        function setupSizeGame() {
+            const questions = [
+                { q: "Mana hewan laut yang paling BESAR?", answerId: 'whale', voice: "Mana hewan laut yang paling besar? Sentuh hewan terbesar ya!" },
+                { q: "Mana hewan laut yang berbentuk BINTANG?", answerId: 'starfish', voice: "Mana hewan laut yang bentuknya seperti bintang?" },
+                { q: "Mana ikan yang badannya bulat seperti LINGKARAN?", answerId: 'pufferfish', voice: "Mana ikan yang badannya bulat seperti lingkaran?" },
+                { q: "Mana hewan yang tubuhnya PANJANG?", answerId: 'shark', voice: "Mana hewan laut yang tubuhnya panjang?" }
+            ];
+            const picked = questions[Math.floor(Math.random() * questions.length)];
+            gameTargetData = picked;
+
+            document.getElementById('mission-badge').innerText = "📏 Bentuk & Ukuran";
+            document.getElementById('mission-title').innerText = picked.q;
+            document.getElementById('mission-desc').innerText = "Sentuh hewan di laut atau pilih tombol di bawah!";
+
+            // Tampilkan 3 pilihan cepat agar mudah juga bagi anak PAUD
+            const controlsDiv = document.getElementById('mission-controls');
+            controlsDiv.innerHTML = '';
+            const choices = ['whale', 'starfish', 'pufferfish', 'shark'];
+            choices.forEach(cid => {
+                const aData = SEA_ANIMALS_DATA.find(a => a.id === cid);
+                const btn = document.createElement('button');
+                btn.className = "btn-kid bg-purple-100 hover:bg-purple-200 text-purple-950 font-bold px-3 py-2 rounded-xl text-sm flex items-center gap-1";
+                btn.innerHTML = `<span>${aData.emoji}</span> <span>${aData.name}</span>`;
+                btn.onclick = () => checkSizeGameAnswer(aData);
+                controlsDiv.appendChild(btn);
+            });
+
+            speakText(picked.voice);
+        }
+
+        function checkSizeGameAnswer(animalData) {
+            if (animalData.id === gameTargetData.answerId) {
+                speakText(`Benar sekali! ${animalData.name} jawabannya! Kamu cerdas!`);
+                awardStar("Jagoan Bentuk & Ukuran!");
+                setTimeout(() => {
+                    if (activeGame === 'size') setupSizeGame();
+                }, 2300);
+            } else {
+                playSoundEffect('tryagain');
+                speakText(`Itu ${animalData.name}. Coba perhatikan ukuran dan bentuknya lagi ya!`);
+            }
+        }
+
+        // ============================================================================
+        // MODAL LENCANA & PENGATURAN SUARA
+        // ============================================================================
+        function updateBadgesUI() {
+            const rankEl = document.getElementById('badge-rank');
+            if (starsCount >= 15) rankEl.innerText = "Kapten Penjelajah Laut Hebat!";
+            else if (starsCount >= 8) rankEl.innerText = "Penyelam Cilik Hebat!";
+            else if (starsCount >= 3) rankEl.innerText = "Sahabat Baik Ikan Laut!";
+
+            if (starsCount >= 3) document.getElementById('medal-1').classList.remove('opacity-50', 'bg-slate-200');
+            if (starsCount >= 3) document.getElementById('medal-1').classList.add('bg-amber-200', 'border-2', 'border-amber-500');
+
+            if (starsCount >= 8) document.getElementById('medal-2').classList.remove('opacity-50', 'bg-slate-200');
+            if (starsCount >= 8) document.getElementById('medal-2').classList.add('bg-cyan-200', 'border-2', 'border-cyan-500');
+
+            if (starsCount >= 15) document.getElementById('medal-3').classList.remove('opacity-50', 'bg-slate-200');
+            if (starsCount >= 15) document.getElementById('medal-3').classList.add('bg-yellow-300', 'border-2', 'border-yellow-500');
+        }
+
+        function openBadgeModal() {
+            playSoundEffect('click');
+            updateBadgesUI();
+            document.getElementById('badge-modal').classList.remove('hidden');
+        }
+
+        function closeBadgeModal() {
+            document.getElementById('badge-modal').classList.add('hidden');
+        }
+
+        function toggleAudioSettings() {
+            playSoundEffect('click');
+            document.getElementById('audio-modal').classList.toggle('hidden');
+        }
+
+        // ============================================================================
+        // LOOP ANIMASI 3D REALTIME
+        // ============================================================================
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const elapsed = clock.getElapsedTime();
+
+            // 1. Animasi Karakter Bubu (berenang, sirip melambai, gerak arah)
+            if (bubuGroup) {
+                // Kibasan ekor & sirip lembut
+                bubuTail.rotation.y = Math.sin(elapsed * 8) * 0.45;
+                bubuFinL.rotation.z = Math.sin(elapsed * 6) * 0.4;
+                bubuFinR.rotation.z = -Math.sin(elapsed * 6) * 0.4;
+
+                const speed = 0.14;
+                if (moveState.up) bubuGroup.position.y = Math.min(14, bubuGroup.position.y + speed);
+                if (moveState.down) bubuGroup.position.y = Math.max(-4.5, bubuGroup.position.y - speed);
+                if (moveState.left) {
+                    bubuGroup.position.x -= speed;
+                    bubuGroup.rotation.y = Math.PI;
+                }
+                if (moveState.right) {
+                    bubuGroup.position.x += speed;
+                    bubuGroup.rotation.y = 0;
+                }
+                if (moveState.forward) {
+                    bubuGroup.position.z -= speed;
+                    bubuGroup.rotation.y = Math.PI / 2;
+                }
+
+                // Auto-swim mendekati hewan yang dipilih
+                if (bubuTargetPos) {
+                    const dir = bubuTargetPos.clone().sub(bubuGroup.position);
+                    if (dir.length() > 0.3) {
+                        dir.normalize().multiplyScalar(0.18);
+                        bubuGroup.position.add(dir);
+                        bubuGroup.rotation.y = dir.x >= 0 ? 0 : Math.PI;
+                    } else {
+                        bubuTargetPos = null;
+                    }
+                }
+
+                // Gerak mengapung alami saat diam
+                bubuGroup.position.y += Math.sin(elapsed * 2.5) * 0.004;
+                controls.target.lerp(bubuGroup.position, 0.06);
+            }
+
+            // 2. Animasi 12 Hewan Laut Berenang Alami & Meliuk
+            animalMeshes.forEach(mesh => {
+                const data = mesh.userData.animalData;
+                const phase = mesh.userData.phase;
+                const speed = mesh.userData.orbitSpeed;
+                const rad = mesh.userData.orbitRadius;
+                const base = mesh.userData.basePos;
+
+                if (data.id === 'crab' || data.id === 'starfish' || data.id === 'clam') {
+                    // Hewan dasar laut bergerak ringan di pasir
+                    mesh.position.x = base.x + Math.sin(elapsed * speed + phase) * rad;
+                    mesh.rotation.z = Math.sin(elapsed * 3 + phase) * 0.06;
+                } else if (data.id === 'jellyfish' || data.id === 'seahorse') {
+                    // Gerak naik turun & denyut payung ubur-ubur alami
+                    mesh.position.y = base.y + Math.sin(elapsed * 1.5 + phase) * 1.2;
+                    mesh.rotation.y += 0.008;
+                    if (data.id === 'jellyfish') {
+                        const pulse = 1 + Math.sin(elapsed * 3.5 + phase) * 0.08;
+                        mesh.scale.set(pulse, 1 / pulse, pulse);
+                    }
+                } else {
+                    // Ikan berenang melingkar lembut dengan gerakan tubuh meliuk alami
+                    const newX = base.x + Math.cos(elapsed * speed + phase) * rad;
+                    const newZ = base.z + Math.sin(elapsed * speed + phase) * rad;
+                    const dx = newX - mesh.position.x;
+                    const dz = newZ - mesh.position.z;
+                    mesh.position.x = newX;
+                    mesh.position.z = newZ;
+                    mesh.position.y = base.y + Math.sin(elapsed * 2 + phase) * 0.35;
+                    mesh.rotation.y = Math.atan2(-dz, dx) + Math.sin(elapsed * 6 + phase) * 0.08;
+                    mesh.rotation.z = Math.sin(elapsed * 2 + phase) * 0.05;
+                }
+
+                // Animasi lompat senang saat disentuh
+                if (mesh.userData.bounceTimer > 0) {
+                    mesh.position.y += Math.sin(mesh.userData.bounceTimer * Math.PI * 4) * 0.25;
+                    mesh.userData.bounceTimer -= 0.03;
+                }
+            });
+
+            // 3. Animasi Ikan Permainan Berhitung
+            extraCountFish.forEach((f, i) => {
+                f.position.y += Math.sin(elapsed * 3 + i) * 0.008;
+                f.rotation.y = Math.sin(elapsed * 2 + i) * 0.3;
+            });
+
+            // 4. Animasi Rumput Laut Bergoyang
+            seaweeds.forEach(w => {
+                w.rotation.z = Math.sin(elapsed * 1.5 + w.userData.phase) * 0.15;
+            });
+
+            // 5. Animasi Gelembung Udara Naik ke Permukaan
+            bubbles.forEach(b => {
+                b.position.y += b.userData.speed;
+                b.position.x += Math.sin(elapsed * 2 + b.position.y) * 0.01;
+                if (b.position.y > 18) {
+                    b.position.y = -5.5;
+                }
+            });
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        // Mulai aplikasi setelah halaman dimuat penuh
+        window.onload = function () {
+            initThreeJS();
+            animate();
+        };
+    </script>
+</body>
+</html>
